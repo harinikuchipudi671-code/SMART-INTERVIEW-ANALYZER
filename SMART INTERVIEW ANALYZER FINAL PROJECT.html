@@ -1,0 +1,413 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Smart Interview Analyzer</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<style>
+body{
+font-family:Arial;
+background:linear-gradient(to right,#667eea,#764ba2);
+color:white;
+text-align:center;
+margin:0;
+padding:0;
+}
+
+.container{
+background:white;
+color:black;
+width:70%;
+max-width:700px;
+margin:40px auto;
+padding:30px;
+border-radius:15px;
+box-shadow:0 5px 20px rgba(0,0,0,0.3);
+}
+
+button{
+padding:10px 25px;
+margin:10px;
+border:none;
+background:#667eea;
+color:white;
+cursor:pointer;
+border-radius:8px;
+font-size:16px;
+}
+
+button:hover{
+background:#764ba2;
+}
+
+.option{
+display:block;
+margin:8px 0;
+padding:10px;
+background:#eee;
+border-radius:8px;
+cursor:pointer;
+text-align:left;
+}
+
+.option.selected{
+border:2px solid #667eea;
+}
+
+.option.correct{
+background:#4CAF50 !important;
+color:white;
+}
+
+.option.wrong{
+background:#F44336 !important;
+color:white;
+}
+
+.hidden{
+display:none;
+}
+
+#timer{
+font-weight:bold;
+font-size:20px;
+}
+
+#scoreText{
+font-size:22px;
+}
+
+#reviewText{
+margin-top:10px;
+font-size:20px;
+color:#333;
+}
+
+#improveText{
+font-size:16px;
+color:#666;
+margin-top:5px;
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+<div id="loginPage">
+<h2>Smart Interview Analyzer</h2>
+
+<input type="text" id="username" placeholder="Enter Username" style="padding:10px;width:80%"><br><br>
+
+<select id="subject" style="padding:10px;width:82%">
+<option value="dsa">DSA</option>
+<option value="java">Java</option>
+<option value="web">Web Development</option>
+</select><br><br>
+
+<button onclick="startTest()">Start Test</button>
+</div>
+
+<div id="testPage" class="hidden">
+
+<h3 id="welcomeUser"></h3>
+
+<h3>Time Left: <span id="timer">15</span>s</h3>
+
+<h3 id="questionText"></h3>
+
+<div id="optionsBox"></div>
+
+<button onclick="nextQuestion()">Next</button>
+<button onclick="endTest()">End Test</button>
+
+</div>
+
+<div id="resultPage" class="hidden">
+
+<h2 id="scoreText"></h2>
+
+<h3 id="reviewText"></h3>
+
+<p id="improveText"></p>
+
+<canvas id="resultChart" width="350" height="350" style="margin:auto;display:block;"></canvas>
+
+<button onclick="returnHome()">Return Home</button>
+
+</div>
+
+</div>
+
+<script>
+
+function shuffleQuestions(arr){
+for(let i=arr.length-1;i>0;i--){
+let j=Math.floor(Math.random()*(i+1));
+[arr[i],arr[j]]=[arr[j],arr[i]];
+}
+}
+
+/* -------------------- DSA QUESTIONS -------------------- */
+
+const dsaQuestions=[
+{question:"What is Stack?",options:["FIFO","LIFO","Tree","Graph"],answer:1},
+{question:"What is Queue?",options:["LIFO","FIFO","Tree","Graph"],answer:1},
+{question:"Binary Search complexity?",options:["O(n)","O(log n)","O(n^2)","O(1)"],answer:1},
+{question:"DFS uses?",options:["Queue","Stack","Array","Tree"],answer:1},
+{question:"BFS uses?",options:["Stack","Queue","Array","Heap"],answer:1},
+{question:"Merge Sort complexity?",options:["O(n log n)","O(n^2)","O(n)","O(1)"],answer:0},
+{question:"Heap used for?",options:["Sorting","Searching","Priority Queue","Graph"],answer:2},
+{question:"Binary Tree max children?",options:["1","2","3","4"],answer:1},
+{question:"LinkedList uses?",options:["Index","Pointers","Hash","Recursion"],answer:1},
+{question:"Quick sort worst case?",options:["O(n log n)","O(n^2)","O(n)","O(1)"],answer:1},
+{question:"Deque allows?",options:["Front only","Rear only","Both","None"],answer:2},
+{question:"Stack insertion at?",options:["Top","Middle","Front","End"],answer:0},
+{question:"Queue deletion from?",options:["Front","Rear","Middle","End"],answer:0},
+{question:"Binary Search works on?",options:["Sorted array","Unsorted","Graph","Stack"],answer:0},
+{question:"Linear Data Structure?",options:["Array","Tree","Graph","Heap"],answer:0}
+];
+
+/* -------------------- JAVA QUESTIONS -------------------- */
+
+const javaQuestions=[
+{question:"Java is?",options:["Platform dependent","Platform independent","OS","Compiler"],answer:1},
+{question:"JVM stands for?",options:["Java Virtual Machine","Java Variable Method","Joint Virtual Machine","Java Verified Machine"],answer:0},
+{question:"Which is not Java feature?",options:["Object oriented","Portable","Pointer","Robust"],answer:2},
+{question:"Java developed by?",options:["Microsoft","Sun Microsystems","Google","IBM"],answer:1},
+{question:"Extension of Java file?",options:[".java",".class",".js",".py"],answer:0},
+{question:"Which keyword for inheritance?",options:["this","super","extends","implements"],answer:2},
+{question:"Which is not OOP concept?",options:["Encapsulation","Inheritance","Compilation","Polymorphism"],answer:2},
+{question:"Method overloading is?",options:["Same name diff params","Diff name","Diff class","None"],answer:0},
+{question:"Main method return type?",options:["int","void","string","double"],answer:1},
+{question:"Java supports?",options:["Single inheritance","Multiple inheritance with class","Pointers","Goto"],answer:0},
+{question:"Collection used for dynamic array?",options:["ArrayList","Array","Stack","Queue"],answer:0},
+{question:"Which package contains Scanner?",options:["java.io","java.util","java.lang","java.net"],answer:1},
+{question:"String class is?",options:["Mutable","Immutable","Static","None"],answer:1},
+{question:"Exception handling keyword?",options:["catch","throw","try","All"],answer:3},
+{question:"Thread creation method?",options:["Runnable","Thread","Both","None"],answer:2}
+];
+
+/* -------------------- WEB QUESTIONS -------------------- */
+
+const webQuestions=[
+{question:"HTML stands for?",options:["Hyper Text Markup Language","High Text Machine Language","Hyperlink Mark Language","None"],answer:0},
+{question:"CSS used for?",options:["Structure","Styling","Programming","Database"],answer:1},
+{question:"JavaScript is?",options:["Markup","Programming","Database","Compiler"],answer:1},
+{question:"HTML tag for link?",options:["<a>","<p>","<link>","<h1>"],answer:0},
+{question:"CSS property for color?",options:["text","color","font","bg"],answer:1},
+{question:"Which is frontend language?",options:["Java","Python","JavaScript","C++"],answer:2},
+{question:"DOM stands for?",options:["Document Object Model","Data Object Model","Document Oriented Model","None"],answer:0},
+{question:"Which is backend?",options:["Node.js","HTML","CSS","Bootstrap"],answer:0},
+{question:"Responsive design uses?",options:["Media queries","Database","Compiler","Server"],answer:0},
+{question:"CSS framework?",options:["React","Angular","Bootstrap","Node"],answer:2},
+{question:"HTTP stands for?",options:["HyperText Transfer Protocol","High Transfer Protocol","Hyper Tool Protocol","None"],answer:0},
+{question:"JavaScript keyword for variable?",options:["var","let","const","All"],answer:3},
+{question:"Tag for image?",options:["<img>","<image>","<src>","<pic>"],answer:0},
+{question:"JS used for?",options:["Interactivity","Structure","Styling","Database"],answer:0},
+{question:"Local storage used for?",options:["Save data in browser","Database","Server","None"],answer:0}
+];
+
+let questions=[];
+let index=0;
+let score=0;
+let selected=null;
+let timer;
+let timeLeft=15;
+
+function startTest(){
+
+let user=document.getElementById("username").value;
+let subject=document.getElementById("subject").value;
+
+if(user===""){
+alert("Enter username");
+return;
+}
+
+document.getElementById("welcomeUser").innerText="Welcome "+user;
+
+if(subject==="dsa") questions=[...dsaQuestions];
+if(subject==="java") questions=[...javaQuestions];
+if(subject==="web") questions=[...webQuestions];
+
+shuffleQuestions(questions);
+
+document.getElementById("loginPage").classList.add("hidden");
+document.getElementById("testPage").classList.remove("hidden");
+
+startTimer();
+showQuestion();
+}
+
+function startTimer(){
+
+clearInterval(timer);
+
+timeLeft=15;
+
+document.getElementById("timer").innerText=timeLeft;
+
+timer=setInterval(function(){
+
+timeLeft--;
+
+document.getElementById("timer").innerText=timeLeft;
+
+if(timeLeft<=0){
+showAnswerThenNext();
+}
+
+},1000);
+
+}
+
+function showQuestion(){
+
+selected=null;
+
+let q=questions[index];
+
+document.getElementById("questionText").innerText=q.question;
+
+let box=document.getElementById("optionsBox");
+
+box.innerHTML="";
+
+q.options.forEach((opt,i)=>{
+
+let div=document.createElement("div");
+
+div.className="option";
+
+div.innerText=opt;
+
+div.onclick=function(){
+
+selected=i;
+
+document.querySelectorAll(".option").forEach(o=>o.classList.remove("selected"));
+
+div.classList.add("selected");
+
+};
+
+box.appendChild(div);
+
+});
+
+}
+
+function showAnswerThenNext(){
+
+clearInterval(timer);
+
+let q=questions[index];
+
+let opts=document.querySelectorAll(".option");
+
+opts.forEach((opt,i)=>{
+
+if(i===q.answer) opt.classList.add("correct");
+
+if(selected!==null && i===selected && i!==q.answer) opt.classList.add("wrong");
+
+});
+
+if(selected===q.answer){
+score++;
+}
+
+setTimeout(()=>{
+
+index++;
+
+if(index<questions.length){
+
+startTimer();
+showQuestion();
+
+}
+else{
+endTest();
+}
+
+},1000);
+
+}
+
+function nextQuestion(){
+
+if(selected===null){
+alert("Select option");
+return;
+}
+
+showAnswerThenNext();
+
+}
+
+function endTest(){
+
+clearInterval(timer);
+
+document.getElementById("testPage").classList.add("hidden");
+document.getElementById("resultPage").classList.remove("hidden");
+
+let total=questions.length;
+let percentage=Math.round((score/total)*100);
+
+document.getElementById("scoreText").innerText="Score: "+score+" / "+total+" ("+percentage+"%)";
+
+let review="";
+let improvement="";
+
+if(percentage>=90){
+review="Excellent Performance 🎉";
+improvement="You have strong knowledge. Keep practicing advanced questions.";
+}
+else if(percentage>=75){
+review="Well Done 👍";
+improvement="Good understanding of concepts. Try solving more difficult problems.";
+}
+else if(percentage>=60){
+review="Good Job 🙂";
+improvement="Revise core concepts and practice more quizzes.";
+}
+else if(percentage>=40){
+review="Keep Practicing ⚡";
+improvement="Focus on fundamentals and practice daily.";
+}
+else{
+review="Better Luck Next Time 💡";
+improvement="Revise basics and attempt more practice tests.";
+}
+
+document.getElementById("reviewText").innerText=review;
+document.getElementById("improveText").innerText=improvement;
+
+new Chart(document.getElementById("resultChart"),{
+
+type:"doughnut",
+
+data:{
+labels:["Correct","Wrong"],
+datasets:[{
+data:[score,total-score],
+backgroundColor:["#4CAF50","#F44336"]
+}]
+}
+
+});
+
+}
+
+function returnHome(){
+location.reload();
+}
+
+</script>
+
+</body>
+</html>
